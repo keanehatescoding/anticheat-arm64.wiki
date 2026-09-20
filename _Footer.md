@@ -1,0 +1,1 @@
+GPL-2.0 · Defensive security instrumentation — use only on systems you own or are authorised to protect. · Report vulnerabilities per [SECURITY.md](https://github.com/keanehatescoding/anticheat-arm64/blob/master/SECURITY.md), not as a public issue.
