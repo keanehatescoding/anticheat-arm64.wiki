@@ -127,6 +127,14 @@ verdicts. A sufficiently disguised layer â€” named to blend into the allowlist â
 or a preload library that does nothing detectably wrong isn't flagged by name
 alone.
 
+The environment read is also **evadable by the target itself**:
+`/proc/<pid>/environ` is a live read of the process's own memory, not an
+exec-time snapshot, so a process can scrub `LD_PRELOAD` after its library has
+loaded. The checks therefore give a heuristic signal and don't close this blind
+spot; the library remains visible in `/proc/<pid>/maps`. A kernel-side exec-time
+snapshot / mapping-based detection is tracked in
+[#111](https://github.com/keanehatescoding/anticheat-arm64/issues/111).
+
 ### Within-core-kernel-text redirects
 
 The range check flags entries pointing outside `[_stext, _etext)` or into a

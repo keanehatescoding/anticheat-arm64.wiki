@@ -271,7 +271,9 @@ module.
 
 - **`LD_PRELOAD` interposition and malicious Vulkan layers** never touch the
   target symbol's bytes at all. Partially covered by the next two sections, as
-  heuristics. (Neither GLX nor EGL has a layer system, so that specific gap is
+  heuristics — and the environment-based part can be evaded by a process that
+  scrubs its own `environ` after launch (see
+  [#111](https://github.com/keanehatescoding/anticheat-arm64/issues/111)). (Neither GLX nor EGL has a layer system, so that specific gap is
   Vulkan-only; `LD_PRELOAD` applies to all three equally.)
 - **Hooks inside DXVK/VKD3D's own translation-layer code**, rather than in
   `libvulkan.so` itself.
@@ -304,14 +306,21 @@ section.
 Both share one internal primitive, `ac_read_environ_vars()`, which reads
 `environ` once and checks every candidate name in the same pass.
 
-`environ` is populated once by the kernel at `exec()` and is never updated by
-the process's own later `setenv()` calls, so it reflects what the process
-actually launched with — not something the process can relabel at runtime.
+`/proc/<pid>/environ` is a **live read** of the process's own environment
+memory (`mm->env_start..env_end`), not a snapshot taken at `exec()`. A process
+can overwrite that region after launch — scrubbing `LD_PRELOAD` once its
+library is loaded — and the check then sees nothing. This is a known evasion
+(tracked in [#111](https://github.com/keanehatescoding/anticheat-arm64/issues/111)),
+which is why these checks are heuristic signals, not verdicts. A scrubbed
+preload library still appears in `/proc/<pid>/maps`.
 
-**Warn-once-per-pid** is a direct consequence of that: environ is fixed at
-`exec()`, so re-warning about the same unchanging values every cycle forever
-would be pure noise.
+Consequences for the output: the CLI reports `not set` when nothing is found
+(that is *absence of an observed value*, not proof the process never had one),
+and the periodic check stays silent when nothing is found. Log lines say
+`observed in environment`, not `set at exec`.
 
+**Warn-once-per-pid** is a noise control: the periodic check warns the first
+time it observes a value for a pid and doesn't repeat it every cycle.
 ### Deliberately heuristics, not verdicts
 
 MangoHud, gamemode, gamescope and plenty of other entirely legitimate tools use

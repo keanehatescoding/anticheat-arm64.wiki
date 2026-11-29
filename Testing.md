@@ -12,6 +12,7 @@ VM.
 | One specific kernel behaviour | the purpose-built live-test helpers | root + real module |
 | Full end-to-end | `sudo ./test.sh` | root + real module |
 | ioctl fuzzing | `./test/ioctl_fuzz` | mock, or root + real module |
+| 32-bit ioctl layout | `make compat-ioctl-layout-test` | nothing |
 | KASAN + lockdep boot | `./scripts/kasan_boot_test.sh` | Linux host, ideally `/dev/kvm` |
 
 > **Run anything that loads the real module in a VM, not your main machine.** A
@@ -86,6 +87,7 @@ and proves one specific behaviour. The comment above each target in the
 | `make ac-report-url-test` | `AC_REPORT_URL` parsing, TCP and `unix://` |
 | `make ac-report-cooldown-test` | failure threshold and backoff |
 | `make daemon-limits-test` | bounds: truncated `--comm` sets, stray event counts |
+| `make compat-ioctl-layout-test` | AArch32 `ac_scan_get32` layout, ioctl-number difference, native→compat conversion |
 
 Touching `ac_report()`? Run the `ac-report-*` ones.
 
@@ -217,7 +219,7 @@ above — just automated, instrumented, and with the additional completion check
 **Requirements:** a Linux host (ideally with `/dev/kvm` — it falls back to much
 slower QEMU/TCG emulation without it), `virtme-ng`
 (`pipx install virtme-ng`, or `pip install` in a venv — recent distros mark the
-system Python externally-managed), `qemu-system-aarch64`,
+system Python externally-managed), `qemu-system-arm` (provides `qemu-system-aarch64`),
 `aarch64-linux-gnu-gcc` when building on a non-ARM host, and the same kernel
 build deps the `module` CI job uses: `bc flex bison libelf-dev libssl-dev
 dwarves`.

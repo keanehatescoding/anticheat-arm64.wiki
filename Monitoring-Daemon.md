@@ -44,11 +44,14 @@ signal.
 
 ### Warn once per pid — the environ-based checks
 
-`/proc/<pid>/environ` is populated once by the kernel at `exec()` and is never
-updated by the process's own later `setenv()` calls. The values cannot change
-for the life of the process. Re-warning about the same unchanging `LD_PRELOAD`
-every 10 seconds forever would be pure noise, so `check_ld_preload_periodic()`
-and `check_vk_layers_periodic()` warn at most once per pid.
+`/proc/<pid>/environ` is a live read of the process's own environment memory,
+so a process can overwrite it after launch (see
+[Detections](Detections#ld_preload-and-vulkan-layer-detection)). In the common
+case the values don't change, and re-warning about the same `LD_PRELOAD` every
+10 seconds forever would be pure noise, so `check_ld_preload_periodic()` and
+`check_vk_layers_periodic()` warn at most once per pid. When nothing is found the
+periodic check stays silent; an unreadable/oversized environ (≥ `AC_ENVIRON_BUF`)
+logs a once-per-pid *inconclusive* warning instead.
 
 ### Baseline-then-growth — anon-exec and implicit layers
 
@@ -61,8 +64,7 @@ baseline, silently. Only a later *increase* is the signal.
 - **Implicit Vulkan layers** (`check_implicit_layers_periodic()`): reuses the
   same design, but re-scans **every cycle** rather than once per pid, because
   manifest files live on disk and can change while a session is running.
-  Treating environ's "fixed at exec()" logic as an excuse to check once would
-  be wrong here.
+  Treating the once-per-pid environ logic as a model here would be wrong.
 
 ## Baseline checking never auto-trusts
 

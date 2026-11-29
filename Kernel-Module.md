@@ -133,6 +133,12 @@ context**, not deferred to the workqueue. That matters when reading a crash
 backtrace: a VMA-scan fault shows up as "module implicated", not under one of
 the named workqueue handlers.
 
+## 32-bit control-device callers
+
+`ac_fops` sets both `.unlocked_ioctl` and, under `CONFIG_COMPAT`, `.compat_ioctl`
+(`ac_compat_ioctl()`), so AArch32 processes can drive the control device. Only
+`SCAN_GET` needs translation; see [Ioctl ABI](Ioctl-ABI#32-bit-aarch32-callers).
+
 ## Privilege checks
 
 `CAP_SYS_ADMIN` is rechecked **on every ioctl**, not just at `open()`. A

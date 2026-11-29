@@ -43,6 +43,25 @@ entry by index), `END` (release it).
 Nr 6 is unused — it is not a gap to be filled casually. See the versioning note
 at the bottom.
 
+### 32-bit (AArch32) callers
+
+`struct ac_vma_info` contains an `unsigned long flags`, which is 4 bytes for a
+32-bit process and 8 for a native arm64 one. That changes `sizeof(struct
+ac_scan_get)` (176 vs 184) and therefore the `_IOWR` number, so a 32-bit
+`AC_IOCTL_SCAN_GET` cannot be forwarded unchanged. The module registers
+`.compat_ioctl` (under `CONFIG_COMPAT`):
+
+- every ioctl whose layout is identical in both ABIs goes through
+  `compat_ptr_ioctl()`;
+- `AC_IOCTL_SCAN_GET32` (`_IOWR(AC_IOCTL_MAGIC, 12, struct ac_scan_get32)`) is
+  handled explicitly: `CAP_SYS_ADMIN` check, `compat_ptr()` on the argument, the
+  shared `ac_scan_fetch()` helper, then conversion with `ac_vma_info_to32()`.
+  `flags` is narrowed to its low 32 bits, so arm64-only high VM bits are dropped.
+
+`AC_IOCTL_VERSION` is unchanged: the native layout did not change. The layout
+contract is pinned by `test/compat_ioctl_layout_test.c`
+(`make compat-ioctl-layout-test`, part of `make ci`).
+
 ## Limits
 
 | Constant | Value |
